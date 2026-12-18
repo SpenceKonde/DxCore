@@ -34,11 +34,13 @@ void init_timers();
   #error "F_CPU not defined. F_CPU must always be defined as the clock frequency in Hz"
 #endif
 #ifndef CLOCK_SOURCE
-  #error "CLOCK_SOURCE not defined. Must be 0 for internal, 1 for crystal, or 2 for external clock"
+  #error "CLOCK_SOURCE not defined. Must be 0 for internal, 1 for crystal, or 2 for external clock,  or 8 for PLL with internal (on EB), 10 for PLL with external clock (EB), 9 for PLL from ext crystal (future)"
 #endif
 
+
+
 #if !(defined(MILLIS_USE_TIMERNONE) || defined(MILLIS_USE_TIMERB0) || defined(MILLIS_USE_TIMERB1)  || defined(MILLIS_USE_TIMERB2) || defined(MILLIS_USE_TIMERB3) || defined(MILLIS_USE_TIMERB4) || defined(MILLIS_USE_TIMERB5) || defined(MILLIS_USE_TIMERA0) || defined(MILLIS_USE_TIMERA1))
-#error "wiring.c test of millis defines failed - no millis timer defined but millis enabled!"
+  #error "wiring.c test of millis defines failed - no millis timer defined but millis enabled!"
 #endif
 
 #ifndef MILLIS_USE_TIMERNONE /* If millis is enabled, we need to provide it millis() and micros() */
@@ -129,6 +131,7 @@ void init_timers();
         timingStruct.timer_overflow_count++;
       }
       RTC.INTFLAGS = RTC_OVF_bm | RTC_CMP_bm; // clear flag
+
     }
   #elif !defined(MILLIS_USE_TIMERNONE)
     ISR(MILLIS_VECTOR, ISR_NAKED) {
@@ -209,8 +212,15 @@ void init_timers();
       //
       // The errors would be hell to debug.
       //
-      // Since this situation is supposed to be supported, and because the alternative is prolonging the window in which bad practice is permitted anyway,
-      // I am disinclined to make that change!
+      // Since this situation is presently supported (as in, not explicitly unsupported, so the assumption is that it works), and the payoff is very small
+      // it introduces an overflow bug that would be awful to debug.
+
+      // A counter argument is "People shouldn't care about a few dozen clock cycles of time before the timers fuck up when code vanishes into an ISR for
+      // over a millisecond". That doesn't change the fact that the reward isn't there.
+
+
+
+
       /* ISR in C:
         ISR (TCBx_INT_vect) {       // x depends on user configuration
           #if (F_CPU > 2000000)
@@ -343,7 +353,8 @@ void init_timers();
    * The normal variables need only be read with interrupts disabled, in case of an
    * interrupt writing to it while we were reading it. AVRs are little-endian, so this would result
    * in the low byte being read before the overflow and the high byte after, and hence a value
-   * higher than it should be for that call. Subsequent calls would return the right value.
+   * higher than it should be for that call (illegal forward timetravel). Subsequent calls would
+   * return the right value.
    *
    * In the case of the timer value, it is more complicated.
    * Here, the hardware at first glance seems to protect us (see "reading 16-bit registers" in the
@@ -2230,6 +2241,9 @@ void nudge_millis(__attribute__((unused)) uint16_t nudgesize) {
       #error "CLOCK_SOURCE was not 0 (internal), 1 (crystal) or 2 (ext. clock); you must specify a valid clock source with F_CPU and CLOCK_SOURCE."
     #endif
   }
+
+
+
 #elif defined(__AVR_EA__)
   void  __attribute__((weak)) init_clock() {
     #if ((CLOCK_SOURCE & 0x03) == 0)
