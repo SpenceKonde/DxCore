@@ -303,7 +303,7 @@ static void feed_byte(uint8_t b) {
             if (g_page_buf_idx >= g_pp_size) {
                 /* All payload bytes received; next byte is CRC_EOP. */
                 g_state = ST_IDLE;  /* will be set below before dispatch */
-                /* Re-use ST_IDLE -> ST_WAIT_EOP path: peek for next
+                /* Reuse ST_IDLE -> ST_WAIT_EOP path: peek for next
                  * byte = EOP, then run prog_page_finalise.            */
                 g_cmd   = 0xF0;     /* sentinel for finalise           */
                 g_state = ST_WAIT_EOP;

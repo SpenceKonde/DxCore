@@ -7,3 +7,5 @@ commend
 bootup
 shiftIn
 Rin
+USIG
+ser

@@ -15,4 +15,4 @@ To use the avrdude chip erase feature for AVR Dx/Ex add a line:
  chip_erase             = "1010.1100--1000.0000--0000.0000--0000.0000";
 to the 'family common values' in avrdude.conf
 
-The generate.sh script creates bootloader .hex images for use with Arduino IDE. The script is configuerd to generate images for AVR EA and EB types.
+The generate.sh script creates bootloader .hex images for use with Arduino IDE. The script is configured to generate images for AVR EA and EB types.

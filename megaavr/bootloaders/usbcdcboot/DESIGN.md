@@ -185,7 +185,7 @@ bytes). For PROG_PAGE the data is written byte-for-byte to flash at
 `load_addr * 2`. For 64 KB flash we must also handle the
 `UNIVERSAL` command `0x4D xx xx` which avrdude uses to set the
 high-order byte (since STK500v1 addresses are only 16 bits and we have
-a 16-bit byte address space already  Ethe AVR64DU32 has a 64 KB
+a 16-bit byte address space already  The AVR64DU32 has a 64 KB
 program space which is 32 K *words*, so a 16-bit word address covers
 the whole part and the byte-extension command can be safely treated as
 a no-op for the 64DU32).

@@ -54,7 +54,7 @@ TCF        |   1 | AVR EB-series         | NCO (squarewave 50% duty or timed pul
 ### Pinning availability
 See the part specific documentation page for your part for specifics.
 
-Timer | PWM channels <br/> (independent) | Pin sets | Descroption of pin mappings
+Timer | PWM channels <br/> (independent) | Pin sets | Description of pin mappings
 ------|-------------------|--------------|----------|---------------------------
 TCA0  | 6x 8-bit or 3x 16-bit            | up to 7  | Pins 0 through 2 or through 5 of any port present on the part
 TCA1  | 6x 8-bit or 3x 16-bit            | up to 6  | Pins 0-5 of PORTB and PORTG (if present) or pins 4, 5, and 6 of PORTs B and E, and on the EA and SD-series, A and D as well.

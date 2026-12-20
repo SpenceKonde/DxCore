@@ -29,7 +29,7 @@ void setup() {
   #endif
 
   #if defined(PIN_PC0) && !(defined(__AVR_DA__) || defined(__AVR_DB__) || defined(__AVR_DU__)) && !IS_MVIO_ENABLED()
-    #if PIN_A28 != NOT_A_PIN  // exlude 14/20 pin
+    #if PIN_A28 != NOT_A_PIN  // exclude 14/20 pin
       ct_assert( A28 == PIN_PC0 );
     #endif
   #endif
@@ -49,7 +49,7 @@ void setup() {
       ct_assert( analogChannelToDigitalPin(28) == NOT_A_PIN );
       ct_assert( digitalPinToAnalogInput(PIN_PC0) == NOT_A_PIN );
     #else
-      #if PIN_A28 != NOT_A_PIN  // exlude 14/20 pin
+      #if PIN_A28 != NOT_A_PIN  // exclude 14/20 pin
       ct_assert( analogChannelToDigitalPin(28) == PIN_PC0 );
       ct_assert( digitalPinToAnalogInput(PIN_PC0) == 28 );
       #endif

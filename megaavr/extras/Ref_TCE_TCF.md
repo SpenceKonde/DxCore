@@ -40,7 +40,7 @@ Additionally, RUNSTBY is an old standby, we all know what that does.
 
 That leaves us with 64 possibilities left.
 
-Wait, let's look at PLLCTRLB's 1 bit. What does it do? It divides the PLL output frequency by two on the tap sent to asynchronous peripherals (thats TCF and the CCL). And that is, exactly, what it does. It's surprising, because it doesn't effect anything else, but it's simple. We can set that aside, it doesn't introduce new coomplexitites for the other bits.
+Wait, let's look at PLLCTRLB's 1 bit. What does it do? It divides the PLL output frequency by two on the tap sent to asynchronous peripherals (that's TCF and the CCL). And that is, exactly, what it does. It's surprising, because it doesn't effect anything else, but it's simple. We can set that aside, it doesn't introduce new coomplexitites for the other bits.
 
 And, we'll also leave aside external sources, because that's advanced stuff, you're just gonna be reading the datasheet anyway.
 
