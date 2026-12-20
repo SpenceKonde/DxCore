@@ -100,6 +100,7 @@ menu.mvioopti=MultiVoltage I/O (MVIO)
 menu.usbvreg=VUSB Power Source (AVR DU)
 menu.attach=attachInterrupt() Version
 menu.printf=printf()
+menu.usbvreg=VUSB Power Source (AVR DU)
 menu.wiremode=Wire (Wire.h/I2C) Library mode
 menu.flmap=How to set FLMAP: (64k+ parts only)
 menu.bootloader-class=Bootloader type (installed by burn + must match 2 upload)
@@ -336,10 +337,6 @@ avrda.menu.chip.avr32da48s.build.variant=48pin-standard
 avrda.menu.chip.avr32da48s.upload.maximum_data_size=4096
 avrda.menu.chip.avr32da48s.upload.maximum_size=32768
 # AVR32DA64S
-avrda.menu.chip.avr32da64s.build.mcu=avr32da64s
-avrda.menu.chip.avr32da64s.build.variant=64pin-standard
-avrda.menu.chip.avr32da64s.upload.maximum_data_size=4096
-avrda.menu.chip.avr32da64s.upload.maximum_size=32768
 
 #----------------------------------------#
 # Clock speed and source options         #
@@ -444,8 +441,8 @@ avrda.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrda.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrda.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrda.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrda.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrda.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrda.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrda.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrda.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrda.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrda.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -935,8 +932,8 @@ avrdb.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrdb.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrdb.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrdb.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrdb.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrdb.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrdb.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrdb.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrdb.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrdb.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrdb.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -1203,7 +1200,7 @@ avrdd.bootloader.wdtwindowbits=0000
 avrdd.bootloader.wdttimeotbits=0000
 avrdd.bootloader.BODCFG=0b{bootloader.bodlevbits}{bootloader.bodmodebits}
 avrdd.bootloader.updipinbit=1
-avrdd.bootloader.SYSCFG0=0b110{bootloader.updipinbit}{bootloader.resetpinbit}0{bootloader.eesavebit}
+avrdd.bootloader.SYSCFG0=0b110{bootloader.updipinbit}{bootloader.resetpinbit}00{bootloader.eesavebit}
 avrdd.bootloader.SYSCFG1=0b000{bootloader.mviobits}{bootloader.sutbits}
 avrdd.bootloader.CODESIZE=0x00
 avrdd.bootloader.BOOTSIZE=0x01
@@ -1221,8 +1218,8 @@ avrdd.upload.maximum_size=0
 avrdd.upload.maximum_data_size=0
 # The maximum size and data size attributes are overridden by the selected chip. If you are avoiding specifying that somehow, there is no hope of anything working, so don't do that.
 # Each top-level entry supports at least a dozen parts with varying memory constraints.
-avrdd.program.serupdifuse5="-Ufuse5:w:{bootloader.SYSCFG0}:m"
-avrdd.program.avrdudefuse5=5:{bootloader.SYSCFG0}
+avrdd.program.avrdudefuse5="-Ufuse5:w:{bootloader.SYSCFG0}:m"
+avrdd.program.serupdifuse5=5:{bootloader.SYSCFG0}
 
 
 #----------------------------------------#
@@ -1465,8 +1462,8 @@ avrdd.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrdd.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrdd.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrdd.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrdd.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrdd.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrdd.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrdd.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrdd.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrdd.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrdd.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -1709,7 +1706,10 @@ avrdu.build.text_section_start=.text=0x0
 avrdu.build.defaultswaps=
 avrdu.build.extra_flags= {bootloader.appspm} {build.defaultswaps} {build.usbvreg}
 avrdu.build.export_merged_output=false
-avrdu.build.highestcb=B2
+# Every DU has exactly two TCBs (TCB0/TCB1) at every pin count, unlike the DD
+# where the 28/32-pin parts get a TCB2 - so highestcb is B1 for the whole
+# family and no chip needs to override it.
+avrdu.build.highestcb=B1
 avrdu.build.printf=
 avrdu.build.flmapopts=
 avrdu.build.attachmode=-DCORE_ATTACH_ALL
@@ -1748,6 +1748,27 @@ avrdu.menu.usbvreg.external.build.usbvreg=
 
 avrdu.bootloader.avrdudestring=
 avrdu.bootloader.pymcuprogstring=-aerase
+# The SYSCFG0 template above expands {bootloader.resetpinbits} and
+# {bootloader.eesavebit}, but neither was defined for the DU section, and
+# fuse 5 (SYSCFG0) was never written. Add the missing pieces, matching the
+# DA/DB/DD sections.
+avrdu.bootloader.resetpinbits={bootloader.resetpinbit}
+avrdu.bootloader.avrdudefuse5="-Ufuse5:w:{bootloader.SYSCFG0}:m"
+avrdu.program.avrdudefuse5="-Ufuse5:w:{bootloader.SYSCFG0}:m"
+
+avrdu.menu.eesave.enable=EEPROM retained
+avrdu.menu.eesave.enable.bootloader.eesavebit=1
+avrdu.menu.eesave.disable=EEPROM not retained
+avrdu.menu.eesave.disable.bootloader.eesavebit=0
+
+# VUSB power source (SYSCFG.VUSBCTRL). The internal regulator resets to
+# disabled; anything using the USB peripheral needs VUSB powered. Select
+# "External" when the board feeds 3.3 V into VUSB directly instead of
+# using the internal regulator.
+avrdu.menu.usbvreg.internal=Internal regulator from VDD
+avrdu.menu.usbvreg.internal.build.usbvreg=-DUSB_VREG_INTERNAL
+avrdu.menu.usbvreg.external=External 3.3V supplied on VUSB
+avrdu.menu.usbvreg.external.build.usbvreg=
 
 #----------------------------------------#
 # Exported hex/lst/map names will        #
@@ -1782,7 +1803,7 @@ avrdu.menu.chip.avr64du32.build.mcu=avr64du32
 avrdu.menu.chip.avr64du32.upload.maximum_size=65536
 avrdu.menu.chip.avr64du32.upload.maximum_data_size=8192
 avrdu.menu.chip.avr64du32.build.variant=32pin-duseries
-avrdu.menu.chip.avr64du32.build.highestcb=B2
+avrdu.menu.chip.avr64du32.build.highestcb=B1
 avrdu.menu.chip.avr64du28.build.mcu=avr64du28
 avrdu.menu.chip.avr64du28.upload.maximum_size=65536
 avrdu.menu.chip.avr64du28.upload.maximum_data_size=8192
@@ -1889,8 +1910,8 @@ avrdu.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrdu.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrdu.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrdu.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrdu.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrdu.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrdu.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrdu.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrdu.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrdu.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrdu.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -1899,6 +1920,10 @@ avrdu.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
 #----------------------------------------#
 # Reset pin as input option              #
 #________________________________________#
+avrdu.menu.eesave.enable=EEPROM retained
+avrdu.menu.eesave.enable.bootloader.eesavebit=1
+avrdu.menu.eesave.disable=EEPROM not retained
+avrdu.menu.eesave.disable.bootloader.eesavebit=0
 avrdu.menu.resetpin.reset=Hardware Reset (recommended)
 avrdu.menu.resetpin.reset.bootloader.resetpinbit=1
 avrdu.menu.resetpin.input=Input (no output, ever)
@@ -2345,8 +2370,8 @@ avrea.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrea.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrea.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrea.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrea.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrea.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrea.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrea.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrea.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrea.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrea.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -2796,8 +2821,8 @@ avreb.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avreb.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avreb.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avreb.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avreb.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avreb.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avreb.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avreb.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avreb.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avreb.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avreb.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -3239,10 +3264,6 @@ avrdaopti.menu.chip.avr32da48s.build.variant=48pin-standard
 avrdaopti.menu.chip.avr32da48s.upload.maximum_data_size=4096
 avrdaopti.menu.chip.avr32da48s.upload.maximum_size=32256
 # AVR32DA64S
-avrdaopti.menu.chip.avr32da64s.build.mcu=avr32da64s
-avrdaopti.menu.chip.avr32da64s.build.variant=64pin-standard
-avrdaopti.menu.chip.avr32da64s.upload.maximum_data_size=4096
-avrdaopti.menu.chip.avr32da64s.upload.maximum_size=32256
 
 #----------------------------------------#
 # Clock speed and source options         #
@@ -3348,8 +3369,8 @@ avrdaopti.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrdaopti.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrdaopti.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrdaopti.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrdaopti.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrdaopti.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrdaopti.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrdaopti.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrdaopti.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrdaopti.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrdaopti.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -3882,8 +3903,8 @@ avrdbopti.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrdbopti.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrdbopti.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrdbopti.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrdbopti.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrdbopti.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrdbopti.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrdbopti.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrdbopti.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrdbopti.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrdbopti.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -4458,8 +4479,8 @@ avrddopti.menu.bodmode.disabled.bootloader.BODCFG=0x00
 avrddopti.menu.bodmode.enabled.bootloader.bodmodebits=00101
 avrddopti.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 avrddopti.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-avrddopti.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-avrddopti.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+avrddopti.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+avrddopti.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 avrddopti.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 avrddopti.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 avrddopti.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
@@ -5236,8 +5257,8 @@ azduinoboard.menu.bodmode.disabled.bootloader.BODCFG=0x00
 azduinoboard.menu.bodmode.enabled.bootloader.bodmodebits=00101
 azduinoboard.menu.bodmode.ensampfast.bootloader.bodmodebits=00110
 azduinoboard.menu.bodmode.ensampslow.bootloader.bodmodebits=10110
-azduinoboard.menu.bodmode.samplefast.bootloader.bodmodebits=01010
-azduinoboard.menu.bodmode.sampleslow.bootloader.bodmodebits=11010
+azduinoboard.menu.bodmode.sampledfast.bootloader.bodmodebits=01010
+azduinoboard.menu.bodmode.sampledslow.bootloader.bodmodebits=11010
 azduinoboard.menu.bodmode.sampdisfast.bootloader.bodmodebits=01000
 azduinoboard.menu.bodmode.sampdisslow.bootloader.bodmodebits=11000
 azduinoboard.menu.bodmode.endisholdwake.bootloader.bodmodebits=01100
