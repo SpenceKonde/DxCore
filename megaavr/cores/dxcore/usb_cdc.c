@@ -71,7 +71,7 @@
  *   1  SET_LINE_CODING completed with dwDTERate == 1200
  *   2  any SET_CONTROL_LINE_STATE was received
  *   3  SET_CONTROL_LINE_STATE delivered DTR=0 while baud==1200
- *   4  trigger_1200bps_reset() was entered
+ *   4  arm_1200bps_reset() was entered (reset deferred to the SOF hook)
  *   5  reserved
  *   6  reserved
  *   7  reserved
@@ -109,48 +109,8 @@ static cdc_line_coding_t g_line_coding = {
 
 static uint8_t volatile  g_control_line_state = 0;   /* DTR/RTS */
 static bool    g_pending_set_line_coding = false;
+static volatile int32_t  g_break_value = -1;         /* last CDC SEND_BREAK, -1 = none pending */
 
-/* ============================================================
- * Reset-surviving breadcrumb (diagnostic)
- *
- * Placed in .noinit so crt0 does NOT clear it, and SRAM contents
- * are retained across any non-POR reset. This lets us see, after
- * the chip bounces back into the app, exactly how far the touch
- * sequence got - something the GPR3 breadcrumb cannot do because
- * GPRs are reset to 0x00 by the reset itself.
- *
- *   g_bc_sig         : signature; if not VALID after boot we came
- *                      from POR (RAM was random) -> zero the counters
- *   g_bc_saw1200     : times SET_LINE_CODING completed with baud==1200
- *                      (i.e. the 1200bps touch's line-coding DID reach us)
- *   g_bc_trig        : times trigger_1200bps_reset() was entered
- *   g_bc_trig_baud   : g_line_coding.dwDTERate captured at the last trigger
- *   g_bc_trig_site   : 1 = fired from SET_CONTROL_LINE_STATE path,
- *                      2 = fired from SET_LINE_CODING-completion path
- * ============================================================ */
-#define AVRDU_BC_SIG_VALID 0xB00Du
-volatile uint16_t g_bc_sig       __attribute__((section(".noinit")));
-volatile uint16_t g_bc_saw1200   __attribute__((section(".noinit")));
-volatile uint16_t g_bc_trig      __attribute__((section(".noinit")));
-volatile uint32_t g_bc_trig_baud __attribute__((section(".noinit")));
-volatile uint8_t  g_bc_trig_site __attribute__((section(".noinit")));
-
-/* Called once from the sketch's setup(). Initialises the breadcrumb on
- * a cold (POR) boot and returns nothing; the sketch reads the globals via
- * the accessors below. */
-void usbCdcDiagBreadcrumbInit(void) {
-    if (g_bc_sig != AVRDU_BC_SIG_VALID) {
-        g_bc_sig       = AVRDU_BC_SIG_VALID;
-        g_bc_saw1200   = 0;
-        g_bc_trig      = 0;
-        g_bc_trig_baud = 0;
-        g_bc_trig_site = 0;
-    }
-}
-uint16_t usbCdcDiagSaw1200(void)   { return g_bc_saw1200; }
-uint16_t usbCdcDiagTrigCount(void) { return g_bc_trig; }
-uint32_t usbCdcDiagTrigBaud(void)  { return g_bc_trig_baud; }
-uint8_t  usbCdcDiagTrigSite(void)  { return g_bc_trig_site; }
 
 /* ============================================================
  * RX / TX ring buffers
@@ -181,16 +141,42 @@ static volatile bool g_tx_last_full = false;  /* last armed EP3 IN packet was ex
  * it sees SWRF. The earlier GPR-magic scheme could never work because
  * the reset clears the GPRs before the BL can read them.
  * ============================================================ */
-static void trigger_1200bps_reset(void) {
-    diag_set(AVRDU_DIAG_TRIG_ENTER);
-    /* Reset-surviving breadcrumb: record that we got here and at what baud. */
-    g_bc_trig++;
-    g_bc_trig_baud = g_line_coding.dwDTERate;
+/* Deferred-reset countdown, decremented once per SOF (~1 ms).
+ *   0          : no reset pending
+ *   1..TIMEOUT : reset armed; fires early when the EP0 status stage
+ *                completes (g_ctrl_state back to CTRL_IDLE), or at
+ *                countdown expiry as a fallback.
+ *
+ * WHY DEFERRED: the touch request (SET_CONTROL_LINE_STATE or
+ * SET_LINE_CODING) is a control transfer. ep0_send_zlp() only ARMS the
+ * status-stage ZLP; the host has not fetched it yet. Detaching inside
+ * the request handler therefore yanks the device off the bus with the
+ * host's control request still outstanding, and the Windows usbser
+ * driver sits on that request until its own multi-second timeout - which
+ * is exactly the "long pause after the 1200 bps touch" seen during
+ * uploads. Caterina (Leonardo) avoids this by arming a 120 ms WDT in the
+ * handler and letting USB run on, so the status stage completes on the
+ * wire before the reset. We do the same, but SOF-driven and completion-
+ * aware, so the added latency is 1-2 ms in the normal case instead of a
+ * fixed 120 ms. (A WDT is not usable here: the bootloader stays resident
+ * on RSTFR.SWRF, and a watchdog reset would set WDRF instead.) */
+#define CDC_RESET_TIMEOUT_TICKS  15u   /* ~15 ms fallback ceiling */
+static volatile uint8_t g_reset_countdown = 0;
 
+static void arm_1200bps_reset(void) {
+    diag_set(AVRDU_DIAG_TRIG_ENTER);
+    g_reset_countdown = CDC_RESET_TIMEOUT_TICKS;
+    /* The actual detach + SWRST happens in usb_cdc_on_sof() once the
+     * status stage of THIS control transfer has gone out (or on timeout). */
+}
+
+static void perform_1200bps_reset(void) {
     /* Detach from the bus so the host sees a clean disconnect, then give
-     * it a moment before we reset and re-enumerate as the bootloader. */
+     * it a moment before we reset and re-enumerate as the bootloader.
+     * ~10 ms is ample for disconnect detection (a couple of frames);
+     * the previous 120000-iteration wait (~40 ms) was longer than needed. */
     USB0.CTRLB &= ~USB_ATTACH_bm;
-    for (volatile uint32_t i = 0; i < 120000UL; i++) { __asm__ __volatile__("nop"); }
+    for (volatile uint32_t i = 0; i < 30000UL; i++) { __asm__ __volatile__("nop"); }
 
     /* Software reset -> RSTFR.SWRF set on next boot -> bootloader stays. */
     _PROTECTED_WRITE(RSTCTRL.SWRR, RSTCTRL_SWRST_bm);
@@ -200,13 +186,8 @@ static void trigger_1200bps_reset(void) {
 /* ============================================================
  * EP2 OUT (RX from host) — invoked from the TRNCOMPL ISR
  * ============================================================ */
-volatile uint16_t g_cdc_rx_total = 0;   /* diagnostic: raw bytes received on EP2 OUT */
-volatile uint16_t g_cdc_tx_starts = 0;  /* diagnostic: EP3 IN transfers started */
-volatile uint16_t g_cdc_tx_pkts   = 0;  /* diagnostic: EP3 IN completions (host read) */
-
 void usb_cdc_on_ep2_out(uint16_t cnt) {
     if (cnt > USB_EP2_SIZE) cnt = USB_EP2_SIZE;
-    g_cdc_rx_total += cnt;
     for (uint16_t i = 0; i < cnt; i++) {
         uint8_t next = (uint8_t)((g_rx_head + 1) % CDC_RX_RING_SIZE);
         if (next == g_rx_tail) break;            /* overflow: drop rest */
@@ -221,7 +202,6 @@ void usb_cdc_on_ep2_out(uint16_t cnt) {
 static void cdc_tx_pump(void);  /* fwd decl */
 
 void usb_cdc_on_ep3_in_done(void) {
-    g_cdc_tx_pkts++;
     g_tx_in_flight = false;
     cdc_tx_pump();           /* send next queued chunk, if any (ISR context) */
 }
@@ -249,7 +229,6 @@ static void cdc_tx_pump(void) {
     g_ep_table.EP[3].IN.CNT = n;
     while (USB0.INTFLAGSB & USB_RMWBUSY_bm) {}
     USB0.STATUS[3].INCLR = USB_BUSNAK_bm;
-    g_cdc_tx_starts++;
     g_tx_in_flight = true;
     /* Remember whether this was a maximum-length packet: a full 64-byte
      * bulk-IN packet does NOT terminate the host's transfer, so if the
@@ -293,6 +272,20 @@ static bool tx_ring_put(uint8_t b) {
  * interrupted and an idle link emits exactly one terminating ZLP.
  * ============================================================ */
 void usb_cdc_on_sof(void) {
+    /* Deferred 1200 bps touch reset: fire as soon as the touch request's
+     * status stage has completed (control state machine back to IDLE), or
+     * after the countdown expires as a fallback. Checked before any early
+     * return below so it cannot be starved. Runs in the BUSEVENT ISR; the
+     * TRNCOMPL ISR that moves g_ctrl_state to CTRL_IDLE cannot preempt us
+     * (no nested interrupts), so the state read is consistent. Relies on
+     * SOFs still arriving, which holds in practice: the host does not
+     * suspend the bus in the milliseconds between the touch and the
+     * reset. */
+    if (g_reset_countdown) {
+        if (g_ctrl_state == CTRL_IDLE || --g_reset_countdown == 0) {
+            perform_1200bps_reset();         /* never returns */
+        }
+    }
     if (g_current_configuration != 1) return;
     if (g_tx_in_flight) return;
     /* Data queued but not yet shipped: ensure forward progress. */
@@ -302,8 +295,7 @@ void usb_cdc_on_sof(void) {
         g_ep_table.EP[3].IN.CNT = 0;
         while (USB0.INTFLAGSB & USB_RMWBUSY_bm) {}
         USB0.STATUS[3].INCLR = USB_BUSNAK_bm;
-        g_cdc_tx_starts++;
-        g_tx_in_flight = true;
+            g_tx_in_flight = true;
         g_tx_last_full = false;
     }
 }
@@ -369,13 +361,17 @@ void usb_cdc_handle_class_request(const usb_setup_t *s) {
         if ((new_state & CDC_CTRL_LINE_DTR) == 0
                 && g_line_coding.dwDTERate == 1200) {
             diag_set(AVRDU_DIAG_CLS_DTR0);
-            g_bc_trig_site = 1;          /* fired from SET_CONTROL_LINE_STATE */
-            trigger_1200bps_reset();
+            arm_1200bps_reset();         /* reset deferred to usb_cdc_on_sof() */
         }
         break;
     }
 
     case CDC_REQ_SEND_BREAK:
+        /* wValue carries the break duration in ms (0 = end break,
+         * 0xFFFF = indefinite). Latched for usbCdcReadBreak(); as in the
+         * official CDC cores, an unread value is overwritten by the next
+         * request. */
+        g_break_value = (int32_t)s->wValue;
         ep0_send_zlp();
         break;
 
@@ -391,7 +387,6 @@ void usb_cdc_data_out_complete(void) {
         g_pending_set_line_coding = false;
         if (g_line_coding.dwDTERate == 1200) {
             diag_set(AVRDU_DIAG_SLC_1200);
-            g_bc_saw1200++;              /* the touch's line-coding reached us */
             /* Order-independent touch detection. The host may set 1200 baud
              * AFTER it has already driven DTR low: the order of
              * SET_LINE_CODING vs SET_CONTROL_LINE_STATE during a port open
@@ -405,9 +400,15 @@ void usb_cdc_data_out_complete(void) {
              * last is the one that fires. */
             if ((g_control_line_state & CDC_CTRL_LINE_DTR) == 0) {
                 diag_set(AVRDU_DIAG_CLS_DTR0);
-                g_bc_trig_site = 2;      /* fired from SET_LINE_CODING completion */
-                ep0_send_zlp();              /* finish this request's status stage */
-                trigger_1200bps_reset();     /* never returns */
+                /* Do NOT arm the status-stage ZLP here: we are inside
+                 * usb_class_data_out_complete(), and when we return,
+                 * handle_ep0_out_complete() (usb_core.c) restores EP0 OUT
+                 * to its SETUP-receive configuration and arms the ZLP
+                 * itself. The old code short-circuited that (zlp + reset
+                 * that never returned), leaving EP0 OUT in the data-stage
+                 * configuration and detaching before the host could fetch
+                 * the status stage. */
+                arm_1200bps_reset();     /* reset deferred to usb_cdc_on_sof() */
             }
         }
         /* g_line_coding has been filled by the EP0 OUT stage already
@@ -437,6 +438,20 @@ bool usbCdcTxIdle(void) {
 uint8_t usbCdcLineState(void) { return g_control_line_state; }
 bool    usbCdcTxInFlight(void){ return g_tx_in_flight; }
 uint32_t usbCdcLineCodingBaud(void) { return g_line_coding.dwDTERate; }
+
+uint8_t usbCdcLineCodingStopBits(void) { return g_line_coding.bCharFormat; }
+uint8_t usbCdcLineCodingParity(void)   { return g_line_coding.bParityType; }
+uint8_t usbCdcLineCodingDataBits(void) { return g_line_coding.bDataBits; }
+
+int32_t usbCdcReadBreak(void) {
+    /* Read-and-clear must be atomic against the EP0 ISR that latches it. */
+    uint8_t oldsreg = SREG;
+    cli();
+    int32_t v = g_break_value;
+    g_break_value = -1;
+    SREG = oldsreg;
+    return v;
+}
 
 uint16_t usbCdcAvailable(void) {
     int16_t n = (int16_t)g_rx_head - (int16_t)g_rx_tail;
