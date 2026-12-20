@@ -16,23 +16,23 @@ TCA or TCD pins; these timers are much better for generation of PWM. Only use TC
 
 ## Meet the Modern AVR timers
 
-| TIMER       | On DA/DB | On DD | On EA | On EB | Pins:                                                  |Relevant Errata: |
-|-------------|----------|-------|-------|-------|--------------------------------------------------------|-----------------|
-| TCA0        | Yes      | Yes   | No    | No    | Pins 0-5 on your choice of ports.                      | Restart Command not intended to reset direction and on DD and future revisions will not |
-| TCA1        | >32 pin  | No    | Yes   | No    | Pins 0-5 on PB or PG, else pins 4-6 of PC, PE, PA* PD* | AVR128DA64 cannot output TCA1 compare match (pwm) on PORTG or PORTE |
-| TCD0        | Yes      | Yes   | No    | No    | PA4-7 on DA/DB. DD has special split-port mux option   | Only default portmux works on DA and older DB parts (major die rev B corrects this issue on DB, and if/when it comes out for DA, DA as well).
-| TCD1        | No       | No    | No    | No    | TBD, not expected to be seen ever.                     | No announced or released parts have had more than 1 TCD. I would be surprised to see a part with two of these.
-| TCB0        | Yes      | Yes   | Yes   | Yes   | PA2 or PF4. All TCBs are poor PWM timers               | DA/DB and 0/1-series must write both duty cycle and period to write either one, because it acts like a 16-bit register even in PWM mode. Fixed on newer DBs|
-| TCB1        | Yes      | Yes   | Yes   | Yes   | PA3 or PF5.                                            | And you get just 1 channel of 8-bit PWM for your 16-bit utility timer! (not errata, just lame) |
-| TCB2        | Yes      | 28/32 | Yes   | No    | PC0 or PB4. Default millis timer `**`                  | as above |
-| TCB3        | 48/64 pin| No    | Yes   | No    | PB5 or PC1.                                            | as above |
-| TCB4        | 64 pin   | No    | No    | No    | PG3 ~or PC6~                                           | On the only parts that have it, the alt portmux is broken.  |
-| TCE0        | No       | No    | No    | Yes   | Pins 0-3 of your choice of ports                       | None yet. It took years for the TCD errata to start flowing, and TCE is way more complicated. |
-| TCF0        | No       | No    | No    | Yes   | PA0/1, PA6/7, PF4/5                                   | Issues reading count accurately. Prescaler issues in some of the NCO modes.
-| TCE1        | No       | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 1 TCE. Prospects for a second are uncertain, but any large chip w/new PLL will surely have 1, possibly 2 |
-| TCF1-n      | No       | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 1 TCF. I think if a larger chip w/new PLL is released, it will almost certainly have at least 2. |
-| TCA2        | No       | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 2 TCAs. Unclear if this is something they'd want to do. |
-| TCB5-7      | No       | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 5 TCBs. I expect to see them IFF we get a 100-pin m2560 successor. |
+| TIMER       | On DA/DB | On DD | On DU| On EA | On EB | Pins:                                                  |Relevant Errata: |
+|-------------|----------|-------|-------|-------|-------|--------------------------------------------------------|-----------------|
+| TCA0        | Yes      | Yes   | Yes   | No    | No    | Pins 0-5 on your choice of ports.                      | Restart Command not intended to reset direction and on DD and future revisions will not |
+| TCA1        | >32 pin  | No    | No    | Yes   | No    | Pins 0-5 on PB or PG, else pins 4-6 of PC, PE, PA* PD* | AVR128DA64 cannot output TCA1 compare match (pwm) on PORTG or PORTE |
+| TCD0        | Yes      | Yes   | No    | No    | No    | PA4-7 on DA/DB. DD has special split-port mux option   | Only default portmux works on DA and older DB parts (major die rev B corrects this issue on DB, and if/when it comes out for DA, DA as well).
+| TCD1        | No       | No    | No    | No    | No    | TBD, not expected to be seen ever.                     | No announced or released parts have had more than 1 TCD. I would be surprised to see a part with two of these.
+| TCB0        | Yes      | Yes   | Yes   | Yes   | Yes   | PA2 or PF4. All TCBs are poor PWM timers               | DA/DB and 0/1-series must write both duty cycle and period to write either one, because it acts like a 16-bit register even in PWM mode. Fixed on newer DBs|
+| TCB1        | Yes      | Yes   | Yes   | Yes   | Yes   | PA3 or PF5.                                            | And you get just 1 channel of 8-bit PWM for your 16-bit utility timer! (not errata, just lame) |
+| TCB2        | Yes      | 28/32 | No    | Yes   | No    | PC0 or PB4. Default millis timer `**`                  | as above |
+| TCB3        | 48/64 pin| No    | No    | Yes   | No    | PB5 or PC1.                                            | as above |
+| TCB4        | 64 pin   | No    | No    | No    | No    | PG3 ~or PC6~                                           | On the only parts that have it, the alt portmux is broken.  |
+| TCE0        | No       | No    | No    | No    | Yes   | Pins 0-3 of your choice of ports                       | None yet. It took years for the TCD errata to start flowing, and TCE is way more complicated. |
+| TCF0        | No       | No    | No    | No    | Yes   | PA0/1, PA6/7, PF4/5                                   | Issues reading count accurately. Prescaler issues in some of the NCO modes.
+| TCE1        | No       | No    | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 1 TCE. Prospects for a second are uncertain, but any large chip w/new PLL will surely have 1, possibly 2 |
+| TCF1-n      | No       | No    | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 1 TCF. I think if a larger chip w/new PLL is released, it will almost certainly have at least 2. |
+| TCA2        | No       | No    | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 2 TCAs. Unclear if this is something they'd want to do. |
+| TCB5-7      | No       | No    | No    | No    | No    | TBD                                                    | No announced or released parts have had more than 5 TCBs. I expect to see them IFF we get a 100-pin m2560 successor. |
 
 | TIMER
 
@@ -40,8 +40,32 @@ TCA or TCD pins; these timers are much better for generation of PWM. Only use TC
 `*` MUX options for PA/PD on TCA1 are EA-series only. On DA-series, only PB and PC mux options work.
 `**` A TCB cannot be used for PWM if being used for millis. On DD-series with 14 or 20 pins, TCB1 is the default millis timer as it likely will be on the EB-series (unless it's clear that we want to use TCF0). Otherwise, TCB2 is: TCB2 is always the default millis timer if it exists (again, unless it turns out that TCF is better for that). A TCA can be used for millis, though it is less accurate, and it can output PWM and act as the millis timer. TCD as millis is not supported because TCD is *really* not meant for that kind of thing. and is an outstanding PWM timer (see [TCD reference for specific "can I change this without breaking stuff" questions re: TCD0](Ref_TCD.md). We are more forgiving of users tweaking the settings of TCD and wanting to use analogWrite with it because TCD0 is very confusing to configure, and we believe that the number of people who want to be able to tweak it's PWM is markedly larger than the number of people who can figure out how to manually configure it after taking over TCD0.
 
+A "PORTMUX aware" timer is one that you can change the PORTMUX for at runtime, and analogWrite() will figure out that it does or doesn't have the timer, and react appropriately. This is a function of DxCore, not the hardware, though the hardware makes it much simpler to implement than it could be.
+
+Timer Type | Qty | Found On              | What's it for                                             | Millis | PWM? | PORTMUX aware |
+-----------|-----|-----------------------|-----------------------------------------------------------|--------|------|---------------|
+TCA        | 1/2 | Modern AVRs w/out TCE | PWM, 1 TCA gives 6 8-bit or 3 16-bit PWM channels<br/> Can also be used as event counter. | Yes | Yes  | Yes! |
+TCB        | 2-5 | All modern AVRs       | Input Capture, event counting - anything except PWM.      | Best   | 1 8-bit channel | No |
+TCD        |   1 | Non-USB AVR Dx-series | PWM, with particular love for BLDC motors 2x12b ind. chan.| No     | Yes | Yes, where the PORTMUX works. |
+TCE        |   1 | AVR LA-series         | Appears to be largely a TCA without split mode...         | Yes    | Planned once hardware is available |
+TCE+WEX    |   1 | AVR EB-series         | 4x 16-bit PWM. No split mode. Lot of wacky features       | Yes    | Yes    | Yes |
+TCF        |   1 | AVR EB-series         | NCO (squarewave 50% duty or timed pulses), 2x8b PWM       | No     | Yes  | Yes |
+
+### Pinning availability
+See the part specific documentation page for your part for specifics.
+
+Timer | PWM channels <br/> (independent) | Pin sets | Descroption of pin mappings
+------|-------------------|--------------|----------|---------------------------
+TCA0  | 6x 8-bit or 3x 16-bit            | up to 7  | Pins 0 through 2 or through 5 of any port present on the part
+TCA1  | 6x 8-bit or 3x 16-bit            | up to 6  | Pins 0-5 of PORTB and PORTG (if present) or pins 4, 5, and 6 of PORTs B and E, and on the EA and SD-series, A and D as well.
+TCBn  | 1x 8-bit with no in. presc.      | 0 to 2   | Varies by timer, each timer assigned two options, though the second is often present only on large pincount parts.
+TCD0  | 2x 12-bit, 4 pins/set            | 1 to 4   | DA and older DBs only have the first pinset. DB has gotten the fix and has up to 4, and the DD never had the bug and got an extra mapping for the 14-pin parts.
+TCE0  | 3 or 4x 16 bit.                  | 5+       | Pins 0 through 4 of any port, plus special mappings optimized for PORTA w/Crystal (PWM on PA2-5)
+TCF0  | 2x 8-bit PWM                     | 1 to 3+  | PA0/1, PA6/7, PF4/5.
+
+
 ### Why TCB2 as default millis timer?
-Simple - it's the highest numbered timer that's widely distributed (our servo library and tone function check one of TCB1 and TCB0 for being millis, and use that timer if not (hence, since each checks a different timer, if you have three TCBs and one is doing millis, both servo and tone will work only if millis is on TCB2 - otherwise only one of them will). It's also what everyone else seems to be doing, and we should do it the same way for compatibility. Some parts (the smaller pincount DD and all of the future DU and EB parts) do not have a TCB2. In this case, we will instead use TCB1 by default. Servo/tone will notice that TCB1 is used by millis and fall back to TCB0, but that means you can only use one of those at a time with TCB timekeeping
+Simple - it's the highest numbered timer that's widely distributed (our servo library and tone function check one of TCB1 and TCB0 for being millis, and use that timer if not (hence, since each checks a different timer, if you have three TCBs and one is doing millis, both servo and tone will work only if millis is on TCB2 - otherwise only one of them will). It's also what everyone else seems to be doing, and we should do it the same way for compatibility. Some parts (the smaller pincount DD and all of the DU and EB parts) do not have a TCB2. In this case, we will instead use TCB1 by default. Servo/tone will notice that TCB1 is used by millis and fall back to TCB0, but that means you can only use one of those at a time with TCB timekeeping
 
 Remember, you can change which timer is used to any type A or B timer from the millis timer menu, and the TCD or RTC on the tinyAVR parts. On the AVR EB-series the TCE and TCF may be options pending release of more information.
 
@@ -64,15 +88,12 @@ Event functionality is not supported in SPLIT mode.
 
 There are a few examples of using TCA0 to generate PWM at specific frequencies and duty cycles in the document on [Taking over TCA0](./TakingOverTCA0.md)
 
-The pins that the type A timer is directed to can be mapped to a variety of different pins.
-* On ATtiny parts, each Waveform Output (WO) pin can be controlled separately.
-  * On ATtiny parts with 14+ pins, WO0-2 can be mapped to either PB0-2 or PB3-5, and WO3-5 (the split mode only ones) can be mapped to PA3-5 or PC3-5 (if the part has those pins).
-  * On ATtiny parts with 8 pins, they are mapped to (in order) PA3-or-PA7, PA1, PA2, and PA3. Only the first 4 are available, and WO0 must be remapped in order to use WO3.
-  * The desired pwm pin mapping must be chosen from the tools submenu at compile time
-* On non-TinyAVR parts, each TCA must be be pointed at one group of pins from a list of options. TCA0 can (on all parts thus far released) be directed to pins 0-5 of any port, while TCA1's WO0-5 channels are only available on PB0-5 or (on  - and not DA-series as of mid-2022 due to errata, 128DA64's) PG0-5, and TCA1's WO0-2 64-pin parts only can be output on pins PC4-6, or (on DB-series parts - DA's are again impacted by errata here) PE4-6. The Ex-series adds options for PD4-6 and PA4-6.
+The pins that most timers can output PWM on are configurable between a list of as many as 16 or as few as 0 options. Like other peripherals,
+* On ATtiny parts, each Waveform Output (WO) pin can be controlled separately; see this document in megaTinyCore if using tinyAVRs, this is the documentation for DxCore.
+* On non-TinyAVR parts, each non-typeB  must be be pointed at one group of pins from a list of options. TCA0 can (on all parts thus far released) be directed to pins 0-5 of any port, while TCA1's WO0-5 channels are only available on PB0-5 or (on  - and not DA-series as of mid-2022 due to errata, 128DA64's) PG0-5, and TCA1's WO0-2 64-pin parts only can be output on pins PC4-6, or (on DB-series parts - DA's are again impacted by errata here) PE4-6. The Ex-series adds options for PD4-6 and PA4-6.
   * This can be freely changed at runtime simply by writing to PORTMUX.TCAROUTEA.
   * On the AVR DD-series, where the TCD0 mux also works, the same functionality is applied there. You need only set PORTMUX.TCDROUTEA.
-  * It is recommended that PWM be off when changing the PORTMUX. Doing so when there is active PWM will cause it to move to the new pins - but it reveals a difference between the DA/DB and DD parts: On the DA/DB, the pin must be set output to generate PWM. *This is not the case on the DD; this is apparently a feature, not a bug, and will be handled as a datasheet clarification for the DD*
+  * It is recommended that PWM be off when changing the PORTMUX. Doing so when there is active PWM will cause it to move to the new pins - but it reveals a difference between the DA/DB and DD parts: On the DA/DB, the pin must be set output to generate PWM. *This is not the case on the DD* - no erratum or clarification has been issued.
 
 #### Events and CCL channels
 On all parts, the TCA can be used to count events (counting either positive edges, or all edges), instead of system clocks (in this mode, the prescaler is ignored, and the events must be longer than 2 system clocks or generated synchronously to the system clock to guarantee the event input is seen) or to count only while the event channel is HIGH, or to reverse direction while the event input is high. On 2-series tinyAVR parts, AVR Dx and AVR Ex, there is a second event input dedicated to restarting the timer compare cycle on rising edge, any edge or have the timer only count or to reverse direction when an event is HIGH. **None of these event inputs are not available in SPLIT mode**. There is no restart-on-event input on the tinyAVR 0/1-series or megaAVR 0-series.
@@ -130,14 +151,14 @@ Sometimes the intflags automatically clear, but usually they don't. Be sure to c
 
 The OVF flag only exists on 2-series, DA, DB, DD, and EA parts
 
-| Mode              | CAPT Reset by | OVF reset by | CAPT set under normal use  | OVF set under normal use   |
-|-------------------|---------------|--------------|----------------------------|----------------------------|
-| Interrupts        | User code     | User code    | When CNT reaches CCMP      | Only when CCMP set below CNT and allowed to roll over |
-| Timeout Check     | User code     | User code    | When CNT reaches CCMP      | Only when time between events that reset it exceeds 2^16 ticks |
-| Input capt. Event | Read CCMP     | User code    | When event occurs and CNT copied to CCMP | Every time the counter rolls over, Rarely needed |
-| Input capt. (all) | Read CCMP     | User code    | When capture occurs, depending on mode |When counter rolls over. Effectively 17th bit |
-| Singleshot        | User code     | User code    | Never                      | Never                      |
-| PWM               | User code     | User code    | When CNT reaches CCMPH     | At end of every PWM cycle, when CNT reaches CCMPL |
+| Mode              | CAPT Reset by | OVF reset by | CAPT set under normal use  | OVF set under normal use                                        |
+|-------------------|---------------|--------------|----------------------------|-----------------------------------------------------------------|
+| Interrupts        | User code     | User code    | When CNT reaches CCMP      | Only when CCMP set below CNT and allowed to roll over           |
+| Timeout Check     | User code     | User code    | When CNT reaches CCMP      | Only when time between events that reset it exceeds 2^16 ticks  |
+| Input capt. Event | Read CCMP     | User code    | When event occurs and CNT copied to CCMP | Every time the counter rolls over, Rarely needed  |
+| Input capt. (all) | Read CCMP     | User code    | When capture occurs, depending on mode |When counter rolls over. Effectively 17th bit        |
+| Singleshot        | User code     | User code    | Never                      | Never                                                           |
+| PWM               | User code     | User code    | When CNT reaches CCMPH     | At end of every PWM cycle, when CNT reaches CCMPL               |
 
 
 ### TCD0 - Type D 12-bit Async Timer
@@ -242,13 +263,6 @@ So yeah, these timers give you very precise control over the frequency output. U
 | 53.33 |  53333 | 209150 |  0.314 |
 |    80 |  80000 | 313725 |  0.209 |
 
-## On a lighter note, thoughts on EB-series
-By EB release we should have gotten to look at the titles of the chapters for the next installment or two of AVRs and we'll know whether the TCE and TCF are going almost everywhere or hardly anywhere - so the size of our wager will be set, and we will just have to wait a bit longer to see whether the Ex-series is as Exey as the double D's - or whether AVR is going to be like Windows (where alternating releases were either great or awful (by the standards of the company, to be clear. I don't think any hardware company could beat the Microsoft record for awful in absolute terms unless it blew up unexpectedly. (The unexpectedly bit is key, otherwise it's a different industry, and a rather lucrative if unsavory one. If it only burst into flames at random, well, that's not going to be a market success story.  Samsung tried it a few years back, it wasn't much of a success. I think I'd still rather keep my phone in an asbestos lined suitcase than use Windows ME, though.
-
-> Hm? Where did I get the nice suitcase? Thanks, it's from Hazmart, same place as the buy one three free deal on Note 8's. Whether you are looking for Russian nerve agents, fissile material to fuel a home-built nuclear reactor or just trying to keep up with the family down the street and their pet tiger, at Hazmart, they've got something for everyone on your, ah, "list". Hazardous goods for hazardous people. See in store for details on how you can win this stylish mercury fountain featuring a genuine poisonivywood base. A unique conversation piece for any room, especially in someone else's home. Now back in stock, our traditional radium shampoo - get it while it's hot!
-> Quiz - Which one of the following actually existed: The home nuclear reactor? The asbestos-lined fireproof clothing? The poison ivy knicknacks? The mercury fountain? Or the radium-infused shampoo?
-
-Answers are **somewhere in this long and otherwise rather dry document** (Luckily, Hazmart does not exist and never has).
 
 ### RTC - 16-bit Real Time Clock and Programmable Interrupt Timer
 Information on the RTC and PIT will be added in a future update.
