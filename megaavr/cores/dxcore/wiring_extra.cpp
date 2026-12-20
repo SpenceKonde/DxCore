@@ -161,9 +161,8 @@ void pinConfigure(uint8_t digital_pin, uint16_t pin_config) {
    * explicit generator number, or better, use the Event library (assign_generator_pin()), which
    * tracks usage in software instead. */
   uint8_t _setEventPin(uint8_t pin, uint8_t chan) {
-    // Works the same was as
     uint8_t temp = digitalPinToPort(pin);
-    if (temp != NOT_A_PIN && (chan == 255 || chan < 2)) { // (chan + 1) < 3 promoted to int, so chan = 255 could never take this path
+    if (temp != NOT_A_PIN && (chan == 255 || chan < 2)) { // was (chan + 1) < 3, which promoted to int and made chan = 255 unreachable
       #if defined(__AVR_DU__)
         if (chan == 255) {
           return 255; // see note above - no free/in-use flags exist on the DU-series.
