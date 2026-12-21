@@ -52,8 +52,8 @@
 
 // Normal or bios protocol (Keyboard/Mouse) HID1.11 Page 54 7.2.5 Get_Protocol Request
 // "protocol" variable is used for this purpose.
-#define HID_BOOT_PROTOCOL	0
-#define HID_REPORT_PROTOCOL	1
+#define HID_BOOT_PROTOCOL 0
+#define HID_REPORT_PROTOCOL 1
 
 // HID Request Type HID1.11 Page 51 7.2.1 Get_Report Request
 #define HID_REPORT_TYPE_INPUT   1
@@ -73,7 +73,7 @@ typedef struct
   uint8_t descLenH;
 } HIDDescDescriptor;
 
-typedef struct 
+typedef struct
 {
   InterfaceDescriptor hid;
   HIDDescDescriptor   desc;

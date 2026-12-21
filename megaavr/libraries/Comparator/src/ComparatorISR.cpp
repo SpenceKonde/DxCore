@@ -24,6 +24,7 @@
 #endif
 
 void AnalogComparator::attachInterrupt(void (*userFunc)(void), uint8_t mode) {
+  /*INDENT Off*/
   #if defined(__AVR_DD__) || defined(__AVR_DU__) || !defined(DXCORE)
     AC_INTMODE_t intmode;
     switch (mode) {
@@ -59,16 +60,17 @@ void AnalogComparator::attachInterrupt(void (*userFunc)(void), uint8_t mode) {
         return;
     }
   #endif
+  /*INDENT On*/
   // Store function pointer
   intFuncAC[comparator_number] = userFunc;
 
 
   // Set interrupt trigger and enable interrupt
   #if !defined(DXCORE)
-    AC.CTRLA = (AC.CTRLA & ~AC_INTMODE_gm) | intmode ;
-    AC.INTCTRL = AC_CMP_bm;
+  AC.CTRLA = (AC.CTRLA & ~AC_INTMODE_gm) | intmode ;
+  AC.INTCTRL = AC_CMP_bm;
   #else
-    AC.INTCTRL = intmode | AC_CMP_bm;
+  AC.INTCTRL = intmode | AC_CMP_bm;
   #endif
 }
 

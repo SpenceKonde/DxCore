@@ -263,6 +263,7 @@ struct EEPROMClass {
   void update(INDEXDATATYPE idx, uint8_t val)  {
     EERef(idx).update(val);
   }
+  /*INDENT Off*/
   #if !defined(NVMCTRL_ERROR_gm)
     uint8_t getStatus() {
       return NVMCTRL.STATUS;
@@ -286,6 +287,7 @@ struct EEPROMClass {
     }
   #endif
 
+  /*INDENT On*/
   // STL and C++11 iteration capability.
   EEPtr begin()                        {
     return 0x00;

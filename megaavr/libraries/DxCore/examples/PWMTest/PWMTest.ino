@@ -176,7 +176,7 @@ void setup() {
   MYSERIAL.swap(MYSERIALSWAP);
   #endif
   #if defined(TCA0)
-    PORTMUX.USARTROUTEA = 1;
+  PORTMUX.USARTROUTEA = 1;
   #endif
   VPORTA.DIR |= 0x10;
   MYSERIAL.begin(115200);
@@ -238,7 +238,7 @@ void setup() {
 
 
   */
-#if defined(DAC0)
+  #if defined(DAC0)
   /* DAC turn-on/turn-off test - only on parts that have a DAC0 peripheral
    * (AVR DA/DB/DD). Parts without a DAC (e.g. AVR DU) skip this entirely, so
    * it is not counted as an attempt or a failure there. */
@@ -266,7 +266,7 @@ void setup() {
     MYSERIAL.print("DAC not turned off, voltage reads as ");
     MYSERIAL.println(dacread);
   }
-#endif
+  #endif
 }
 
 
@@ -302,28 +302,28 @@ void loop() {
     case 0: {
         //TCA
         #if defined(TCA0)
-          if (timernum == 0) {
-            CurrentPortmux = ((PORTMUX.TCAROUTEA & 0x07));
-          } else {
-            CurrentPortmux = ((PORTMUX.TCAROUTEA >> 3));
-          }
-          MYSERIAL.print("Testing TCA");
-          MYSERIAL.print(timernum);
-          MYSERIAL.print(" mux number ");
-          MYSERIAL.print(CurrentPortmux);
-          MYSERIAL.print(" channel ");
-          MYSERIAL.println(CurrentChannel);
-          if (timernum == 0) {
-            currentpin = TCA0pinsets[6 * CurrentPortmux + CurrentChannel];
-          }
-          #if defined(TCA1)
-          else {
-            currentpin = TCA1pinsets[6 * CurrentPortmux + CurrentChannel];
-          }
-          #endif
-          MYSERIAL.print("Pin is ");
-          MYSERIAL.println(currentpin);
-          break;
+        if (timernum == 0) {
+          CurrentPortmux = ((PORTMUX.TCAROUTEA & 0x07));
+        } else {
+          CurrentPortmux = ((PORTMUX.TCAROUTEA >> 3));
+        }
+        MYSERIAL.print("Testing TCA");
+        MYSERIAL.print(timernum);
+        MYSERIAL.print(" mux number ");
+        MYSERIAL.print(CurrentPortmux);
+        MYSERIAL.print(" channel ");
+        MYSERIAL.println(CurrentChannel);
+        if (timernum == 0) {
+          currentpin = TCA0pinsets[6 * CurrentPortmux + CurrentChannel];
+        }
+        #if defined(TCA1)
+        else {
+          currentpin = TCA1pinsets[6 * CurrentPortmux + CurrentChannel];
+        }
+        #endif
+        MYSERIAL.print("Pin is ");
+        MYSERIAL.println(currentpin);
+        break;
         #endif
       }
 
@@ -342,9 +342,9 @@ void loop() {
         MYSERIAL.print("Testing TCB");
         MYSERIAL.print(timernum);
         #if defined(PORTMUX_TCBROUTEA)
-          CurrentPortmux = (PORTMUX.TCBROUTEA & (1 << timernum)) ? 1 : 0;
+        CurrentPortmux = (PORTMUX.TCBROUTEA & (1 << timernum)) ? 1 : 0;
         #else
-          CurrentPortmux = 0;
+        CurrentPortmux = 0;
         #endif
         currentpin = TCBpinsets[(timernum << 1) + CurrentPortmux];
         if (CurrentPortmux) {
@@ -427,7 +427,7 @@ void loop() {
   switch (timertype) {
     case 0: {
         //TCA
-      #if defined(TCA0)
+        #if defined(TCA0)
         if (CurrentChannel >= 5) {
           MYSERIAL.println();
           CurrentChannel = 0;
@@ -450,7 +450,7 @@ void loop() {
           CurrentChannel++;
         }
         break;
-      #endif
+        #endif
       }
     case 1: {
         //TCB

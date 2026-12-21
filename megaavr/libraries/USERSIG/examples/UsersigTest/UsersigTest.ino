@@ -59,18 +59,27 @@ void check(const __FlashStringHelper *what, bool ok) {
   Serial.println(what);
 }
 
+
+/* hm, can't dump() be implemented by just calling printHex()? This looks ghastly, and Serial.printHex() can be called with any integer datatype or array thereof and a length parameter to print a hexadecimal representation of */
+
 void dump(uint16_t start, uint16_t len) {
   for (uint16_t i = 0; i < len; i++) {
     if ((i & 0x0F) == 0) {
       Serial.print(F("\n  0x"));
       uint16_t a = start + i;
-      if (a < 0x100) Serial.print('0');
-      if (a < 0x10)  Serial.print('0');
+      if (a < 0x100) {
+        Serial.print('0')
+      };
+      if (a < 0x10)  {
+        Serial.print('0')
+      };
       Serial.print(a, HEX);
       Serial.print(F(": "));
     }
     uint8_t b = raw(start + i);
-    if (b < 0x10) Serial.print('0');
+    if (b < 0x10) {
+      Serial.print('0');
+    }
     Serial.print(b, HEX);
     Serial.print(' ');
   }

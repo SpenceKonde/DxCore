@@ -22,6 +22,7 @@
 #define REG_4V0      0b11001000 // SELA low, SELB high.
 #define REG_5V0      0b11001100 // SELA and SELB high.
 
+// *INDENT-OFF* I think the hand formatted code with asm annotation is better than standard format
 int8_t setMAX38903Voltage(uint8_t setting) {
   uint8_t tmp = setting;
   _SWAP(tmp);
@@ -62,3 +63,4 @@ int8_t setMAX38903Voltage(uint8_t setting) {
 }
 
 #endif
+// *INDENT-On*
