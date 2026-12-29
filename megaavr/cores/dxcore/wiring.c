@@ -25,6 +25,7 @@
   Free Software Foundation, Inc., 59 Temple Place, Suite 330,
   Boston, MA  02111-1307  USA
 */
+#include "avr/io.h"
 #include "wiring_private.h"
 #include "util/delay.h"
 
@@ -1806,22 +1807,33 @@ void __attribute__((weak)) init_millis()
         */
     #elif defined(MILLIS_USE_TIMERRTC)
       while(RTC.STATUS); // if RTC is currently busy, spin until it's not.
-      RTC.PER             = 0xFFFF;
+      RTC.CTRLA = 0;     // reset everything (use case: restart_millis())
+      RTC.INTCTRL = 0;
+      RTC.INTFLAGS = RTC_OVF_bm | RTC_CMP_bm;
+      while(RTC.STATUS & RTC_PERBUSY_bm);
+      RTC.PER = 0xFFFF;
+      while(RTC.STATUS & RTC_CNTBUSY_bm);
+      RTC.CNT = 0;
+      while(RTC.STATUS & RTC_CMPBUSY_bm);
+      RTC.CMP = 0;
+      timingStruct.timer_overflow_count=0;
+
       #if defined(MILLIS_USE_TIMERRTC_XTAL)
         // crystal oscillator - startup can take up to 1000ms
         _PROTECTED_WRITE(CLKCTRL.XOSC32KCTRLA,(CLKCTRL_RUNSTDBY_bm|CLKCTRL_CSUT_16K_gc|CLKCTRL_LPMODE_bm|CLKCTRL_ENABLE_bm));
-        RTC.CLKSEL        = 2; // RTC_CLKSEL_XOSC32K_gc or RTC_CLKSEL_XTAL32K_gc : external crystal
+        RTC.CLKSEL = 2; // RTC_CLKSEL_XOSC32K_gc or RTC_CLKSEL_XTAL32K_gc : external crystal
       #elif defined(MILLIS_USE_TIMERRTC_XOSC)
         // external clock input on pin xtal32k1
         _PROTECTED_WRITE(CLKCTRL.XOSC32KCTRLA,(CLKCTRL_RUNSTDBY_bm|CLKCTRL_SEL_bm|CLKCTRL_ENABLE_bm));
-        RTC.CLKSEL        = RTC_CLKSEL_EXTCLK_gc;   // external clock input
+        RTC.CLKSEL = RTC_CLKSEL_EXTCLK_gc;   // external clock input
       #else
         // internal 32 kHz oscillator
         _PROTECTED_WRITE(CLKCTRL.OSC32KCTRLA,CLKCTRL_RUNSTDBY_bm);
         // RTC.CLKSEL=RTC_CLKSEL_OSC32K_gc; 0: this is the power on value
       #endif
-      RTC.INTCTRL         = RTC_OVF_bm; // enable overflow interrupt
-      RTC.CTRLA           = (RTC_RUNSTDBY_bm|RTC_RTCEN_bm|RTC_PRESCALER_DIV32_gc);//fire it up, prescale by 32.
+      RTC.INTCTRL = RTC_OVF_bm; // enable overflow interrupt
+      while(RTC.STATUS);
+      RTC.CTRLA = (RTC_RUNSTDBY_bm|RTC_RTCEN_bm|RTC_PRESCALER_DIV32_gc);//fire it up, prescale by 32.
     //*/
     #else // It's a type b timer - we have already errored out if that wasn't defined
       _timer->CCMP = TIME_TRACKING_TIMER_PERIOD;
